@@ -54,12 +54,6 @@ public class LayoutConstraint : NSLayoutConstraint {
     
 }
 
-#if !canImport(UIKit)
-// The main actor protects this class, but AppKit's superclass keeps the compiler from inferring that it is Sendable.
-extension LayoutConstraint: @unchecked Sendable {
-}
-#endif
-
 internal func ==(lhs: LayoutConstraint, rhs: LayoutConstraint) -> Bool {
     // If firstItem or secondItem on either constraint has a dangling pointer
     // this comparison can cause a crash. The solution for this is to ensure

@@ -32,7 +32,13 @@ public extension LayoutConstraint {
     nonisolated override var description: String {
         // Loggers can ask for a description on any thread, but the details live on the main actor.
         guard Thread.isMainThread else { return super.description }
+        #if canImport(UIKit)
         return MainActor.assumeIsolated { self.layoutDescription }
+        #else
+        // AppKit does not mark NSLayoutConstraint as Sendable. The thread check above makes this access safe.
+        nonisolated(unsafe) let constraint = self
+        return MainActor.assumeIsolated { constraint.layoutDescription }
+        #endif
     }
     
     private var layoutDescription: String {
