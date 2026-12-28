@@ -2,6 +2,11 @@
 import UIKit
 typealias View = UIView
 extension View {
+    func layoutSubtree() {
+        self.setNeedsLayout()
+        self.layoutIfNeeded()
+    }
+    
     var snp_constraints: [AnyObject] {
         return self.constraints
             .filter { $0 is LayoutConstraint }
@@ -12,6 +17,11 @@ extension View {
 import AppKit
 typealias View = NSView
 extension View {
+    func layoutSubtree() {
+        self.needsLayout = true
+        self.layoutSubtreeIfNeeded()
+    }
+    
     var snp_constraints: [AnyObject] {
         return self.constraints
             .filter { $0 is LayoutConstraint }
@@ -799,6 +809,45 @@ class SnapKitTests: XCTestCase {
         }
         XCTAssertEqual(self.container.snp_constraints.count, 1, "Should have 1 constraint")
         XCTAssertEqual(self.container.snp_constraints.first?.priority, ConstraintPriority.low.value + 1)
+    }
+
+    func testUpdatePriorityFromAndToRequired() {
+        let view = View()
+        self.container.addSubview(view)
+        var width: Constraint!
+        view.snp.makeConstraints { make in
+            width = make.width.equalTo(100).constraint
+            make.width.equalTo(40).priority(.high)
+            make.leading.top.equalToSuperview()
+            make.height.equalTo(10)
+        }
+        self.container.layoutSubtree()
+        XCTAssertEqual(view.frame.width, 100)
+        
+        width.update(priority: .low)
+        self.container.layoutSubtree()
+        XCTAssertEqual(view.frame.width, 40)
+        
+        width.update(priority: .required)
+        self.container.layoutSubtree()
+        XCTAssertEqual(view.frame.width, 100)
+    }
+    
+    func testUpdateOffsetKeepsPriorityFromUpdateConstraints() {
+        let view = View()
+        self.container.addSubview(view)
+        var width: Constraint!
+        view.snp.makeConstraints { make in
+            width = make.width.equalTo(100).priority(.high).constraint
+        }
+        view.snp.updateConstraints { make in
+            make.width.equalTo(100).priority(.low)
+        }
+        
+        width.update(offset: 120)
+        
+        XCTAssertEqual(width.layoutConstraints.map(\.constant), [120])
+        XCTAssertEqual(width.layoutConstraints.map(\.priority.rawValue), [ConstraintPriority.low.value])
     }
 
     func testPriorityStride() {

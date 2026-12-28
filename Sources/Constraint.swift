@@ -38,12 +38,12 @@ public final class Constraint {
     private let multiplier: ConstraintMultiplierTarget
     private var constant: ConstraintConstantTarget {
         didSet {
-            self.updateConstantAndPriorityIfNeeded()
+            self.updateLayoutConstants()
         }
     }
     private var priority: ConstraintPriorityTarget {
         didSet {
-          self.updateConstantAndPriorityIfNeeded()
+            self.updateLayoutPriorities()
         }
     }
     public var layoutConstraints: [LayoutConstraint]
@@ -289,15 +289,16 @@ public final class Constraint {
 
     // MARK: Internal
 
-    internal func updateConstantAndPriorityIfNeeded() {
+    internal func updateLayoutConstants() {
         for layoutConstraint in self.layoutConstraints {
             let attribute = (layoutConstraint.secondAttribute == .notAnAttribute) ? layoutConstraint.firstAttribute : layoutConstraint.secondAttribute
             layoutConstraint.constant = self.constant.constraintConstantTargetValueFor(layoutAttribute: attribute)
+        }
+    }
 
-            let requiredPriority = ConstraintPriority.required.value
-            if (layoutConstraint.priority.rawValue < requiredPriority), (self.priority.constraintPriorityTargetValue != requiredPriority) {
-                layoutConstraint.priority = LayoutPriority(rawValue: self.priority.constraintPriorityTargetValue)
-            }
+    internal func updateLayoutPriorities() {
+        for layoutConstraint in self.layoutConstraints {
+            layoutConstraint.priority = LayoutPriority(rawValue: self.priority.constraintPriorityTargetValue)
         }
     }
 
