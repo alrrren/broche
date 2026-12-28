@@ -6,6 +6,13 @@ Broche is a separate project. The SnapKit team does not maintain or endorse it. 
 
 The Swift module is still named `SnapKit`, so `import SnapKit` and existing layout code keep working. One app cannot link Broche and the original SnapKit at the same time.
 
+## Differences from SnapKit 6.0.0
+
+- The library builds in Swift 6 mode and runs on the main actor. Layout code that can run off the main thread is a compile error.
+- `updateConstraints` can change a priority and can add a constraint that does not exist yet. SnapKit stops the app with a fatal error in both cases.
+- `update(priority:)` works from and to `.required`. SnapKit ignores the change.
+- `edges` with `NSDirectionalEdgeInsets` follows the direction of the view when the constraint is made or updated. SnapKit always assumes left to right unless you set `ConstraintConfig.interfaceLayoutDirection`.
+
 ## Requirements
 
 - iOS 14.0+ / macOS 12.0+ / tvOS 14.0+
