@@ -524,6 +524,60 @@ class SnapKitTests: XCTestCase {
         XCTAssertEqual(self.container.snp_constraints.count, 0)
     }
     
+    func testUpdateConstraintsOfRemovedLayoutGuideWithFixedWidth() {
+        let guide = ConstraintLayoutGuide()
+        self.container.addLayoutGuide(guide)
+        guide.snp.makeConstraints { make in
+            make.width.equalTo(8)
+        }
+        self.container.removeLayoutGuide(guide)
+        
+        guide.snp.updateConstraints { make in
+            make.width.equalTo(16)
+        }
+        XCTAssertEqual(self.container.snp_constraints.count, 0)
+        
+        self.container.addLayoutGuide(guide)
+        guide.snp.updateConstraints { make in
+            make.width.equalTo(16)
+        }
+        XCTAssertEqual((self.container.snp_constraints as! [NSLayoutConstraint]).map(\.constant), [16])
+    }
+    
+    func testUpdateConstraintsPrefersActiveConstraint() {
+        let view = View()
+        for offset in [8, 16] {
+            view.removeFromSuperview()
+            self.container.addSubview(view)
+            view.snp.makeConstraints { make in
+                make.top.equalToSuperview().offset(offset)
+            }
+        }
+        
+        view.snp.updateConstraints { make in
+            make.top.equalToSuperview().offset(24)
+        }
+        
+        XCTAssertEqual((self.container.snp_constraints as! [NSLayoutConstraint]).map(\.constant), [24])
+    }
+    
+    func testDeactivatedConstraintsDoNotPileUp() {
+        let view = View()
+        self.container.addSubview(view)
+        for _ in 0..<3 {
+            var width: Constraint!
+            view.snp.updateConstraints { make in
+                make.width.equalTo(100)
+            }
+            view.snp.updateConstraints { make in
+                width = make.width.equalTo(120).constraint
+            }
+            width.deactivate()
+        }
+        
+        XCTAssertEqual((view as LayoutConstraintItem).constraints.count, 0)
+    }
+    
     func testDescriptionOfDirectlyCreatedConstraint() {
         let view = View()
         view.snp.setLabel("child")

@@ -43,7 +43,8 @@ internal struct LayoutConstraintMatch {
             { $0.priority == $1.priority },
             { _, _ in true },
         ]
-        var unclaimed = existing
+        // A view that left its superview and came back can have an inactive constraint next to its active replacement.
+        var unclaimed = existing.filter(\.isActive) + existing.filter { !$0.isActive }
         for isMatch in rules {
             for index in matches.indices where matches[index].existing == nil {
                 let request = matches[index].request

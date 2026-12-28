@@ -114,11 +114,11 @@ extension LayoutConstraint {
     }
     
     private var connectsOneViewTree: Bool {
-        guard let toItem = self.toItem else {
-            return true
-        }
         guard let root = rootView(of: self.fromItem) else {
             return false
+        }
+        guard let toItem = self.toItem else {
+            return true
         }
         return root === rootView(of: toItem)
     }

@@ -365,6 +365,7 @@ public final class Constraint {
         let layoutConstraints = self.layoutConstraints
         layoutConstraints.forEach { $0.isDeactivated = true }
         NSLayoutConstraint.deactivate(layoutConstraints)
-        item.remove(constraints: [self])
+        // Another constraint can control the same layout constraints, so it can have nothing left to do either.
+        item.remove(constraints: item.constraints.filter { $0.layoutConstraints.allSatisfy(\.isDeactivated) })
     }
 }
