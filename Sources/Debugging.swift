@@ -46,7 +46,7 @@ public extension LayoutConstraint {
         
         description += descriptionForObject(self)
         
-        if let firstItem = self.fromItem {
+        if let firstItem = self.tracksItems ? self.fromItem : self.firstItem {
             description += " \(descriptionForObject(firstItem))"
         }
         
@@ -56,7 +56,7 @@ public extension LayoutConstraint {
         
         description += " \(descriptionForRelation(self.relation))"
         
-        if let secondItem = self.toItem {
+        if let secondItem = self.tracksItems ? self.toItem : self.secondItem {
             description += " \(descriptionForObject(secondItem))"
         } else if self.secondAttribute != .notAnAttribute {
             description += " (released)"

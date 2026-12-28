@@ -213,10 +213,10 @@ public class ConstraintMaker {
         }
         
         let constraints = prepareConstraints(item: item, closure: closure)
-        var unclaimed = item.constraints.flatMap(\.layoutConstraints)
-        var claimed: [LayoutConstraint] = []
+        let existing = item.constraints.flatMap(\.layoutConstraints).filter { $0.isActive || !$0.isDeactivated }
+        var matches = LayoutConstraintMatch.matches(for: constraints.flatMap(\.layoutConstraints), in: existing)
         for constraint in constraints {
-            constraint.updateExisting(unclaimed: &unclaimed, claimed: &claimed)
+            constraint.update(&matches)
         }
     }
     

@@ -211,8 +211,7 @@ public final class Constraint {
 
             // set constraint
             layoutConstraint.constraint = self
-            layoutConstraint.fromItem = layoutFrom
-            layoutConstraint.toItem = layoutTo
+            layoutConstraint.track(from: layoutFrom, to: layoutTo)
 
             // append
             self.layoutConstraints.append(layoutConstraint)
@@ -323,48 +322,34 @@ public final class Constraint {
             print("WARNING: SnapKit failed to get from item from constraint. Activate will be a no-op.")
             return
         }
+        self.layoutConstraints.forEach { $0.isDeactivated = false }
         NSLayoutConstraint.activate(self.layoutConstraints)
         item.add(constraints: [self])
     }
 
-    /// Changes the existing constraints to what this constraint asks for, and installs the ones that do not exist yet.
+    /// Changes the matched constraints to what this constraint asks for, and installs the ones that have no match.
     /// Afterwards this constraint controls the installed layout constraints, also the ones that another constraint made.
-    ///
-    /// - Parameters:
-    ///   - unclaimed: Existing layout constraints that no request of the current update uses yet.
-    ///   - claimed: Layout constraints that earlier requests of the current update use.
-    internal func updateExisting(unclaimed: inout [LayoutConstraint], claimed: inout [LayoutConstraint]) {
+    internal func update(_ matches: inout [LayoutConstraintMatch]) {
         guard let item = self.from.layoutConstraintItem else {
             print("WARNING: SnapKit failed to get from item from constraint. Update will be a no-op.")
             return
         }
 
-        var missing: [LayoutConstraint] = []
-        self.layoutConstraints = self.layoutConstraints.map { requested in
-            // Several constraints can connect the same items, so prefer the closest match.
-            // When one update repeats a request, the last one wins.
-            let candidates = unclaimed.filter { $0.hasSameRelationship(as: requested) }
-            let closestMatch = candidates.first { $0 == requested }
-                ?? claimed.first { $0 == requested }
-                ?? candidates.first { $0.multiplier == requested.multiplier }
-                ?? candidates.first { $0.priority == requested.priority }
-                ?? candidates.first
-            guard let existing = closestMatch else {
-                missing.append(requested)
-                claimed.append(requested)
-                return requested
+        self.layoutConstraints = self.layoutConstraints.map { request in
+            guard let index = matches.firstIndex(where: { $0.request == request }) else {
+                return request
             }
-
-            unclaimed.removeAll { $0 === existing }
-            let updated = existing.updated(to: requested)
-            updated.laterHandles.add(self)
-            claimed.append(updated)
-            return updated
-        }
-
-        if !missing.isEmpty {
-            NSLayoutConstraint.activate(missing)
-            item.add(constraints: [self])
+            let installed: LayoutConstraint
+            if let existing = matches[index].existing {
+                installed = existing.updated(to: request)
+                installed.laterHandles.add(self)
+            } else {
+                installed = request
+                item.add(constraints: [self])
+            }
+            installed.activateInViewTree()
+            matches[index].existing = installed
+            return installed
         }
     }
 
@@ -378,6 +363,7 @@ public final class Constraint {
             return
         }
         let layoutConstraints = self.layoutConstraints
+        layoutConstraints.forEach { $0.isDeactivated = true }
         NSLayoutConstraint.deactivate(layoutConstraints)
         item.remove(constraints: [self])
     }

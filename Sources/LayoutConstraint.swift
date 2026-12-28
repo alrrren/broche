@@ -49,8 +49,12 @@ public class LayoutConstraint : NSLayoutConstraint {
     internal lazy var laterHandles = NSHashTable<Constraint>.weakObjects()
     
     // NSLayoutConstraint does not keep its items alive, so reading `firstItem` or `secondItem` can crash after a view is gone.
-    internal weak var fromItem: AnyObject? = nil
-    internal weak var toItem: AnyObject? = nil
+    internal private(set) weak var fromItem: AnyObject? = nil
+    internal private(set) weak var toItem: AnyObject? = nil
+    internal private(set) var tracksItems = false
+    
+    /// The app deactivated this constraint. The system can also make a constraint inactive, when a view leaves its superview.
+    internal var isDeactivated = false
     
     #if !canImport(UIKit)
     // AppKit declares this initializer outside the main actor, so the override has to match it.
@@ -76,7 +80,7 @@ extension LayoutConstraint {
                self.fromItem === other.fromItem
     }
     
-    /// Takes over the values of `request` and returns the layout constraint that is installed afterwards.
+    /// Takes over the values of `request` and returns the layout constraint to install.
     internal func updated(to request: LayoutConstraint) -> LayoutConstraint {
         let installed: LayoutConstraint
         if self.multiplier == request.multiplier {
@@ -93,20 +97,30 @@ extension LayoutConstraint {
             request.laterHandles = self.laterHandles
             installed = request
         }
-        
-        // The system removes constraints when a view leaves its superview.
-        // It stops the app when a constraint becomes active between two separate view trees.
-        if !installed.isActive && installed.connectsOneViewTree {
-            installed.isActive = true
-        }
         return installed
+    }
+    
+    internal func track(from fromItem: AnyObject, to toItem: AnyObject?) {
+        self.fromItem = fromItem
+        self.toItem = toItem
+        self.tracksItems = true
+    }
+    
+    /// Activates the constraint, except between two separate view trees, where the system would stop the app.
+    internal func activateInViewTree() {
+        if !self.isActive && self.connectsOneViewTree {
+            self.isActive = true
+        }
     }
     
     private var connectsOneViewTree: Bool {
         guard let toItem = self.toItem else {
             return true
         }
-        return rootView(of: self.fromItem) === rootView(of: toItem)
+        guard let root = rootView(of: self.fromItem) else {
+            return false
+        }
+        return root === rootView(of: toItem)
     }
     
 }

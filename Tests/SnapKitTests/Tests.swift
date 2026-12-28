@@ -447,6 +447,93 @@ class SnapKitTests: XCTestCase {
         XCTAssertTrue(width.layoutConstraints[0].description.contains("content column"))
     }
     
+    func testUpdateConstraintsMatchesEveryRequestExactlyFirst() {
+        let view = View()
+        self.container.addSubview(view)
+        view.snp.makeConstraints { make in
+            make.width.equalToSuperview().multipliedBy(0.5).priority(.medium)
+            make.width.equalToSuperview().multipliedBy(0.75).priority(.high)
+            make.width.equalToSuperview().multipliedBy(0.25).priority(.low)
+        }
+        
+        view.snp.updateConstraints { make in
+            make.width.equalToSuperview().multipliedBy(0.5).priority(.low)
+            make.width.equalToSuperview().multipliedBy(0.5).priority(.medium)
+        }
+        
+        let installed = (self.container.snp_constraints as! [NSLayoutConstraint]).sorted { $0.priority.rawValue < $1.priority.rawValue }
+        XCTAssertEqual(installed.map(\.multiplier), [0.5, 0.5, 0.75])
+    }
+    
+    func testUpdateConstraintsLeavesDeactivatedConstraintsInactive() {
+        let view = View()
+        self.container.addSubview(view)
+        view.snp.makeConstraints { make in
+            make.width.equalTo(100)
+        }
+        var width: Constraint!
+        view.snp.updateConstraints { make in
+            width = make.width.equalTo(120).constraint
+        }
+        width.deactivate()
+        view.snp.makeConstraints { make in
+            make.width.equalTo(200)
+        }
+        
+        view.snp.updateConstraints { make in
+            make.width.equalTo(220)
+        }
+        
+        XCTAssertEqual((view.snp_constraints as! [NSLayoutConstraint]).map(\.constant), [220])
+    }
+    
+    func testUpdateConstraintsAddsConstraintWhileViewHasNoSuperview() {
+        let view = View()
+        let sibling = View()
+        self.container.addSubview(view)
+        self.container.addSubview(sibling)
+        view.snp.makeConstraints { make in
+            make.width.equalTo(sibling)
+        }
+        view.removeFromSuperview()
+        
+        view.snp.updateConstraints { make in
+            make.size.equalTo(sibling)
+        }
+        XCTAssertEqual(self.container.snp_constraints.count, 0)
+        
+        self.container.addSubview(view)
+        view.snp.updateConstraints { make in
+            make.size.equalTo(sibling)
+        }
+        XCTAssertEqual(self.container.snp_constraints.count, 2)
+    }
+    
+    func testUpdateConstraintsOfRemovedLayoutGuides() {
+        let guides = [ConstraintLayoutGuide(), ConstraintLayoutGuide()]
+        guides.forEach(self.container.addLayoutGuide)
+        guides[0].snp.makeConstraints { make in
+            make.width.equalTo(guides[1])
+        }
+        guides.forEach(self.container.removeLayoutGuide)
+        
+        guides[0].snp.updateConstraints { make in
+            make.width.equalTo(guides[1]).offset(8)
+        }
+        
+        XCTAssertEqual(self.container.snp_constraints.count, 0)
+    }
+    
+    func testDescriptionOfDirectlyCreatedConstraint() {
+        let view = View()
+        view.snp.setLabel("child")
+        self.container.snp.setLabel("parent")
+        let width = LayoutConstraint(item: view, attribute: .width, relatedBy: .equal, toItem: self.container, attribute: .width, multiplier: 1, constant: 0)
+        
+        XCTAssertTrue(width.description.contains(":child.width == "))
+        XCTAssertTrue(width.description.contains(":parent.width"))
+    }
+    
     func testRemakeConstraints() {
         let v1 = View()
         let v2 = View()
