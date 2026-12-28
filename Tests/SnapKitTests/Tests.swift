@@ -665,6 +665,45 @@ class SnapKitTests: XCTestCase {
         XCTAssertEqual(self.container.snp_constraints.count, 0)
     }
     
+    func testUpdateConstraintsKeepsAspectRatio() {
+        let view = View()
+        self.container.addSubview(view)
+        
+        func installed() -> [String] {
+            let constraints = (self.container.snp_constraints + view.snp_constraints) as! [NSLayoutConstraint]
+            return constraints.map { constraint in
+                let target = constraint.secondItem === view ? "ratio" : constraint.secondItem === self.container ? "superview" : "constant"
+                return "\(target) \(constraint.multiplier) \(constraint.constant)"
+            }.sorted()
+        }
+        
+        view.snp.makeConstraints { make in
+            make.width.equalTo(200)
+        }
+        view.snp.updateConstraints { make in
+            make.width.equalTo(view.snp.height).multipliedBy(2)
+        }
+        XCTAssertEqual(installed(), ["constant 1.0 200.0", "ratio 2.0 0.0"])
+        
+        view.snp.remakeConstraints { make in
+            make.width.equalTo(view.snp.height).multipliedBy(2)
+            make.width.equalTo(200)
+        }
+        view.snp.updateConstraints { make in
+            make.width.equalToSuperview()
+        }
+        XCTAssertEqual(installed(), ["ratio 2.0 0.0", "superview 1.0 0.0"])
+        
+        view.snp.remakeConstraints { make in
+            make.width.equalTo(200)
+            make.width.equalTo(view.snp.height).multipliedBy(2).priority(.high)
+        }
+        view.snp.updateConstraints { make in
+            make.width.equalTo(view.snp.height).multipliedBy(2).priority(.required)
+        }
+        XCTAssertEqual(installed(), ["constant 1.0 200.0", "ratio 2.0 0.0"])
+    }
+    
     func testUpdateConstraintsKeepsLimitsAndFallbacks() {
         let view = View()
         self.container.addSubview(view)
