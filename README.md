@@ -1,57 +1,31 @@
-<img src="https://snapkit.github.io/SnapKit/images/banner.jpg" alt="" />
+# Broche
 
-SnapKit is a DSL to make Auto Layout easy on both iOS and OS X.
+Broche is an Auto Layout library for iOS, tvOS and macOS, based on [SnapKit](https://github.com/SnapKit/SnapKit). A *broche de presión* is a snap fastener in Spanish.
 
-[![Build Status](https://travis-ci.org/SnapKit/SnapKit.svg)](https://travis-ci.org/SnapKit/SnapKit)
-[![Platform](https://img.shields.io/cocoapods/p/SnapKit.svg?style=flat)](https://github.com/SnapKit/SnapKit)
+Broche is a separate project. The SnapKit team does not maintain or endorse it. Report Broche problems here, not to SnapKit.
 
-#### ⚠️ **To use with Swift 5.x please ensure you are using >= 5.0.0** ⚠️
-
-## Contents
-
-- [Requirements](#requirements)
-- [Migration Guides](#migration-guides)
-- [Communication](#communication)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Credits](#credits)
-- [License](#license)
+The Swift module is still named `SnapKit`, so `import SnapKit` and existing layout code keep working. One app cannot link Broche and the original SnapKit at the same time.
 
 ## Requirements
 
 - iOS 14.0+ / macOS 12.0+ / tvOS 14.0+
 - Xcode 26.0+
-- Swift 6.0+ (Toolchain, not syntax)
-
-## Communication
-
-- If you **need help**, use [Stack Overflow](http://stackoverflow.com/questions/tagged/snapkit). (Tag 'snapkit')
-- If you'd like to **ask a general question**, use [Stack Overflow](http://stackoverflow.com/questions/tagged/snapkit).
-- If you **found a bug**, open an issue.
-- If you **have a feature request**, open an issue.
-- If you **want to contribute**, submit a pull request.
 
 ## Installation
 
-### Swift Package Manager
-
-[Swift Package Manager](https://swift.org/package-manager/) is a tool for managing the distribution of Swift code. It’s integrated with the Swift build system to automate the process of downloading, compiling, and linking dependencies.
-
-> Xcode 26+ is required to build SnapKit using Swift Package Manager.
-
-To integrate SnapKit into your Xcode project using Swift Package Manager, add it to the dependencies value of your `Package.swift`:
+Add Broche to the dependencies of your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/SnapKit/SnapKit.git", .upToNextMajor(from: "6.0.0"))
+    .package(url: "https://github.com/alrrren/broche", branch: "main")
 ]
 ```
 
-### Manually
+Then add the `SnapKit` product to your target:
 
-If you prefer not to use either of the aforementioned dependency managers, you can integrate SnapKit into your project manually.
-
----
+```swift
+.product(name: "SnapKit", package: "broche")
+```
 
 ## Usage
 
@@ -78,16 +52,12 @@ class MyViewController: UIViewController {
 }
 ```
 
-### Resources
-
-- [Documentation](https://snapkit.github.io/SnapKit/docs/)
-- [F.A.Q.](https://snapkit.github.io/SnapKit/faq/)
+The [SnapKit documentation](https://snapkit.github.io/SnapKit/docs/) describes the rest of the syntax.
 
 ## Credits
 
-- Robert Payne ([@robertjpayne](https://github.com/robertjpayne))
-- Many other contributors
+SnapKit was created by Robert Payne ([@robertjpayne](https://github.com/robertjpayne)) and [many contributors](https://github.com/SnapKit/SnapKit/graphs/contributors). Broche starts from their code and keeps their Git history.
 
 ## License
 
-SnapKit is released under the MIT license. See LICENSE for details.
+Broche is released under the MIT license, the same license as SnapKit. See [LICENSE](LICENSE).

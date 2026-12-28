@@ -26,7 +26,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "SnapKit",
+    name: "Broche",
     platforms: [
         .iOS(.v14),
         .macOS(.v12),
