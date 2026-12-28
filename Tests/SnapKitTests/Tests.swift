@@ -23,6 +23,7 @@ extension View {
 import XCTest
 @testable import SnapKit
 
+@MainActor
 class SnapKitTests: XCTestCase {
     
     let container = View()

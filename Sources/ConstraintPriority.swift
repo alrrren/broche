@@ -27,7 +27,7 @@
     import AppKit
 #endif
 
-public struct ConstraintPriority : ExpressibleByFloatLiteral, Equatable, Strideable {
+nonisolated public struct ConstraintPriority : ExpressibleByFloatLiteral, Equatable, Strideable, Sendable {
     public typealias FloatLiteralType = Float
     
     public let value: Float

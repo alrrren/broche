@@ -41,7 +41,20 @@ public class LayoutConstraint : NSLayoutConstraint {
     
     internal weak var constraint: Constraint? = nil
     
+    #if !canImport(UIKit)
+    // AppKit declares this initializer outside the main actor, so the override has to match it.
+    nonisolated public override init() {
+        super.init()
+    }
+    #endif
+    
 }
+
+#if !canImport(UIKit)
+// The main actor protects this class, but AppKit's superclass keeps the compiler from inferring that it is Sendable.
+extension LayoutConstraint: @unchecked Sendable {
+}
+#endif
 
 internal func ==(lhs: LayoutConstraint, rhs: LayoutConstraint) -> Bool {
     // If firstItem or secondItem on either constraint has a dangling pointer

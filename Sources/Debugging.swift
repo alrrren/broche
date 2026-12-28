@@ -29,7 +29,13 @@
 
 public extension LayoutConstraint {
     
-    override var description: String {
+    nonisolated override var description: String {
+        // Loggers can ask for a description on any thread, but the details live on the main actor.
+        guard Thread.isMainThread else { return super.description }
+        return MainActor.assumeIsolated { self.layoutDescription }
+    }
+    
+    private var layoutDescription: String {
         var description = "<"
         
         description += descriptionForObject(self)
