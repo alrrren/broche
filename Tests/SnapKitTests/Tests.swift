@@ -646,6 +646,25 @@ class SnapKitTests: XCTestCase {
         XCTAssertEqual(installed[0].constant, 12)
     }
     
+    func testUpdateConstraintsToRemovedViewKeepsActiveConstraint() {
+        let view = View()
+        let sibling = View()
+        self.container.addSubview(view)
+        self.container.addSubview(sibling)
+        view.snp.makeConstraints { make in
+            make.width.equalTo(120)
+            make.width.equalTo(sibling)
+        }
+        sibling.removeFromSuperview()
+        
+        view.snp.updateConstraints { make in
+            make.width.equalTo(sibling).offset(8)
+        }
+        
+        XCTAssertEqual((view.snp_constraints as! [NSLayoutConstraint]).map(\.constant), [120])
+        XCTAssertEqual(self.container.snp_constraints.count, 0)
+    }
+    
     func testUpdateConstraintsKeepsLimitsAndFallbacks() {
         let view = View()
         self.container.addSubview(view)

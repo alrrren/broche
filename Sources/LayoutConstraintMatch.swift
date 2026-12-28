@@ -41,7 +41,8 @@ internal struct LayoutConstraintMatch {
         let rules: [(LayoutConstraint, LayoutConstraint) -> Bool] = [
             { $0 == $1 },
             { $0.hasSameRelationship(as: $1) && $0.priority == $1.priority },
-            { $0.competes(with: $1) },
+            // While the other view is outside the view tree, the request cannot be installed. The active constraint has to stay.
+            { $1.connectsOneViewTree && $0.competes(with: $1) },
             { $0.hasSameRelationship(as: $1) && $0.multiplier == $1.multiplier },
             { $0.hasSameRelationship(as: $1) },
         ]
