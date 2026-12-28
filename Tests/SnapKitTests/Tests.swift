@@ -170,6 +170,43 @@ class SnapKitTests: XCTestCase {
         
     }
     
+    func testUpdateConstraintsChangesPriority() {
+        let view = View()
+        self.container.addSubview(view)
+        view.snp.makeConstraints { make in
+            make.width.equalTo(50).priority(.high)
+        }
+        
+        view.snp.updateConstraints { make in
+            make.width.equalTo(60).priority(.low)
+        }
+        
+        let constraints = view.snp_constraints as! [NSLayoutConstraint]
+        XCTAssertEqual(constraints.map(\.constant), [60])
+        XCTAssertEqual(constraints.map(\.priority.rawValue), [ConstraintPriority.low.value])
+    }
+    
+    func testUpdateConstraintsAddsMissingConstraints() {
+        let view = View()
+        self.container.addSubview(view)
+        view.snp.makeConstraints { make in
+            make.leading.equalToSuperview().offset(10)
+        }
+        
+        view.snp.updateConstraints { make in
+            make.leading.trailing.equalToSuperview().offset(20)
+        }
+        XCTAssertEqual((self.container.snp_constraints as! [NSLayoutConstraint]).map(\.constant), [20, 20])
+        
+        view.snp.updateConstraints { make in
+            make.leading.trailing.equalToSuperview().offset(30)
+        }
+        XCTAssertEqual((self.container.snp_constraints as! [NSLayoutConstraint]).map(\.constant), [30, 30])
+        
+        view.snp.removeConstraints()
+        XCTAssertEqual(self.container.snp_constraints.count, 0)
+    }
+    
     func testRemakeConstraints() {
         let v1 = View()
         let v2 = View()

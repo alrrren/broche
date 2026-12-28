@@ -314,14 +314,26 @@ public final class Constraint {
                 existingLayoutConstraints += constraint.layoutConstraints
             }
 
+            var missingLayoutConstraints: [LayoutConstraint] = []
             for layoutConstraint in layoutConstraints {
+                // Two constraints can differ only in priority, so prefer the exact match.
                 let existingLayoutConstraint = existingLayoutConstraints.first { $0 == layoutConstraint }
+                    ?? existingLayoutConstraints.first { $0.hasSameRelationship(as: layoutConstraint) }
                 guard let updateLayoutConstraint = existingLayoutConstraint else {
-                    fatalError("Updated constraint could not find existing matching constraint to update: \(layoutConstraint)")
+                    missingLayoutConstraints.append(layoutConstraint)
+                    continue
                 }
 
                 let updateLayoutAttribute = (updateLayoutConstraint.secondAttribute == .notAnAttribute) ? updateLayoutConstraint.firstAttribute : updateLayoutConstraint.secondAttribute
                 updateLayoutConstraint.constant = self.constant.constraintConstantTargetValueFor(layoutAttribute: updateLayoutAttribute)
+                updateLayoutConstraint.priority = layoutConstraint.priority
+            }
+
+            if !missingLayoutConstraints.isEmpty {
+                // Keep only what this constraint installs. The rest already belongs to an existing constraint.
+                self.layoutConstraints = missingLayoutConstraints
+                NSLayoutConstraint.activate(missingLayoutConstraints)
+                item.add(constraints: [self])
             }
         } else {
             NSLayoutConstraint.activate(layoutConstraints)

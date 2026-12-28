@@ -61,14 +61,19 @@ internal func ==(lhs: LayoutConstraint, rhs: LayoutConstraint) -> Bool {
     // this comparison can cause a crash. The solution for this is to ensure
     // your layout code hold strong references to things like Views, LayoutGuides
     // and LayoutAnchors as SnapKit will not keep strong references to any of these.
-    guard lhs.firstAttribute == rhs.firstAttribute &&
-          lhs.secondAttribute == rhs.secondAttribute &&
-          lhs.relation == rhs.relation &&
-          lhs.priority == rhs.priority &&
-          lhs.multiplier == rhs.multiplier &&
-          lhs.secondItem === rhs.secondItem &&
-          lhs.firstItem === rhs.firstItem else {
-        return false
+    return lhs.priority == rhs.priority && lhs.hasSameRelationship(as: rhs)
+}
+
+extension LayoutConstraint {
+    
+    /// Compares everything except the constant and the priority, the two values that can change on an installed constraint.
+    internal func hasSameRelationship(as other: LayoutConstraint) -> Bool {
+        return self.firstAttribute == other.firstAttribute &&
+               self.secondAttribute == other.secondAttribute &&
+               self.relation == other.relation &&
+               self.multiplier == other.multiplier &&
+               self.secondItem === other.secondItem &&
+               self.firstItem === other.firstItem
     }
-    return true
+    
 }
