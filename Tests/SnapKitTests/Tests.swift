@@ -196,6 +196,58 @@ class SnapKitTests: XCTestCase {
         XCTAssertEqual(constraints.map(\.priority.rawValue), [ConstraintPriority.low.value])
     }
     
+    func testUpdateConstraintsChangesMultiplier() {
+        self.container.frame = CGRect(x: 0, y: 0, width: 300, height: 100)
+        let view = View()
+        self.container.addSubview(view)
+        var width: Constraint!
+        view.snp.makeConstraints { make in
+            make.leading.top.equalToSuperview()
+            make.height.equalTo(10)
+            width = make.width.equalToSuperview().multipliedBy(0.5).constraint
+        }
+        
+        view.snp.updateConstraints { make in
+            make.width.equalToSuperview().multipliedBy(0.2)
+        }
+        self.container.layoutSubtree()
+        XCTAssertEqual(view.frame.width, 60)
+        
+        width.update(offset: 7)
+        self.container.layoutSubtree()
+        XCTAssertEqual(view.frame.width, 67)
+        
+        width.deactivate()
+        XCTAssertEqual(self.container.snp_constraints.count, 2)
+    }
+    
+    func testUpdateConstraintsAfterReferencedViewIsGone() {
+        let view = View()
+        let sibling = View()
+        self.container.addSubview(view)
+        self.container.addSubview(sibling)
+        weak var goneView: View?
+        autoreleasepool {
+            let referencedView = View()
+            goneView = referencedView
+            self.container.addSubview(referencedView)
+            view.snp.makeConstraints { make in
+                make.top.equalTo(referencedView.snp.bottom)
+                make.width.equalTo(referencedView)
+            }
+            referencedView.removeFromSuperview()
+        }
+        XCTAssertNil(goneView)
+        
+        view.snp.updateConstraints { make in
+            make.top.equalTo(sibling.snp.bottom).offset(5)
+            make.width.equalTo(50)
+        }
+        
+        let installed = self.container.snp_constraints + view.snp_constraints
+        XCTAssertEqual((installed as! [NSLayoutConstraint]).map(\.constant), [5, 50])
+    }
+    
     func testUpdateConstraintsAddsMissingConstraints() {
         let view = View()
         self.container.addSubview(view)

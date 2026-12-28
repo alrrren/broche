@@ -45,6 +45,10 @@ public class LayoutConstraint : NSLayoutConstraint {
     
     internal weak var constraint: Constraint? = nil
     
+    // NSLayoutConstraint does not keep its items alive, so reading `firstItem` or `secondItem` can crash after a view is gone.
+    internal weak var fromItem: AnyObject? = nil
+    internal weak var toItem: AnyObject? = nil
+    
     #if !canImport(UIKit)
     // AppKit declares this initializer outside the main actor, so the override has to match it.
     nonisolated public override init() {
@@ -55,23 +59,18 @@ public class LayoutConstraint : NSLayoutConstraint {
 }
 
 internal func ==(lhs: LayoutConstraint, rhs: LayoutConstraint) -> Bool {
-    // If firstItem or secondItem on either constraint has a dangling pointer
-    // this comparison can cause a crash. The solution for this is to ensure
-    // your layout code hold strong references to things like Views, LayoutGuides
-    // and LayoutAnchors as SnapKit will not keep strong references to any of these.
-    return lhs.priority == rhs.priority && lhs.hasSameRelationship(as: rhs)
+    return lhs.priority == rhs.priority && lhs.multiplier == rhs.multiplier && lhs.hasSameRelationship(as: rhs)
 }
 
 extension LayoutConstraint {
     
-    /// Compares everything except the constant and the priority, the two values that can change on an installed constraint.
+    /// Compares what the constraint connects, not its multiplier, constant or priority.
     internal func hasSameRelationship(as other: LayoutConstraint) -> Bool {
         return self.firstAttribute == other.firstAttribute &&
                self.secondAttribute == other.secondAttribute &&
                self.relation == other.relation &&
-               self.multiplier == other.multiplier &&
-               self.secondItem === other.secondItem &&
-               self.firstItem === other.firstItem
+               self.toItem === other.toItem &&
+               self.fromItem === other.fromItem
     }
     
 }

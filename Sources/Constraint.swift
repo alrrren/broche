@@ -211,6 +211,8 @@ public final class Constraint {
 
             // set constraint
             layoutConstraint.constraint = self
+            layoutConstraint.fromItem = layoutFrom
+            layoutConstraint.toItem = layoutTo
 
             // append
             self.layoutConstraints.append(layoutConstraint)
@@ -331,11 +333,17 @@ public final class Constraint {
 
             var missingLayoutConstraints: [LayoutConstraint] = []
             for layoutConstraint in layoutConstraints {
-                // Two constraints can differ only in priority, so prefer the exact match.
-                let existingLayoutConstraint = existingLayoutConstraints.first { $0 == layoutConstraint }
-                    ?? existingLayoutConstraints.first { $0.hasSameRelationship(as: layoutConstraint) }
-                guard let updateLayoutConstraint = existingLayoutConstraint else {
+                // Several constraints can connect the same items, so prefer the closest match.
+                let candidates = existingLayoutConstraints.filter { $0.hasSameRelationship(as: layoutConstraint) }
+                let closestMatch = candidates.first { $0 == layoutConstraint }
+                    ?? candidates.first { $0.multiplier == layoutConstraint.multiplier }
+                    ?? candidates.first
+                guard let updateLayoutConstraint = closestMatch else {
                     missingLayoutConstraints.append(layoutConstraint)
+                    continue
+                }
+                if updateLayoutConstraint.multiplier != layoutConstraint.multiplier {
+                    updateLayoutConstraint.constraint?.replace(updateLayoutConstraint, with: layoutConstraint)
                     continue
                 }
 
@@ -354,6 +362,18 @@ public final class Constraint {
             NSLayoutConstraint.activate(layoutConstraints)
             item.add(constraints: [self])
         }
+    }
+
+    /// Auto Layout cannot change the multiplier of an existing constraint, so a new one takes its place.
+    private func replace(_ old: LayoutConstraint, with new: LayoutConstraint) {
+        guard let index = self.layoutConstraints.firstIndex(where: { $0 === old }) else {
+            return
+        }
+        let wasActive = old.isActive
+        old.isActive = false
+        self.layoutConstraints[index] = new
+        new.constraint = self
+        new.isActive = wasActive
     }
 
     internal func deactivateIfNeeded() {
