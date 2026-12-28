@@ -561,6 +561,40 @@ class SnapKitTests: XCTestCase {
         XCTAssertEqual((self.container.snp_constraints as! [NSLayoutConstraint]).map(\.constant), [24])
     }
     
+    func testUpdateConstraintsPrefersActiveConstraintWithOtherMultiplier() {
+        let view = View()
+        for multiplier: CGFloat in [1, 0.5] {
+            view.removeFromSuperview()
+            self.container.addSubview(view)
+            view.snp.makeConstraints { make in
+                make.width.equalToSuperview().multipliedBy(multiplier)
+            }
+        }
+        
+        view.snp.updateConstraints { make in
+            make.width.equalToSuperview()
+        }
+        
+        XCTAssertEqual((self.container.snp_constraints as! [NSLayoutConstraint]).map(\.multiplier), [1])
+    }
+    
+    func testUpdateConstraintsLeavesNoCompetingConstraints() {
+        let view = View()
+        self.container.addSubview(view)
+        view.snp.makeConstraints { make in
+            make.width.equalToSuperview().multipliedBy(0.5).priority(.low)
+            make.width.equalToSuperview().priority(.high)
+        }
+        
+        view.snp.updateConstraints { make in
+            make.width.equalToSuperview().multipliedBy(0.5).priority(.high)
+        }
+        
+        let installed = self.container.snp_constraints as! [NSLayoutConstraint]
+        XCTAssertEqual(installed.map(\.multiplier), [0.5, 0.5])
+        XCTAssertEqual(Set(installed.map(\.priority.rawValue)), [ConstraintPriority.low.value, ConstraintPriority.high.value])
+    }
+    
     func testDeactivatedConstraintsDoNotPileUp() {
         let view = View()
         self.container.addSubview(view)
@@ -586,6 +620,62 @@ class SnapKitTests: XCTestCase {
         
         XCTAssertTrue(width.description.contains(":child.width == "))
         XCTAssertTrue(width.description.contains(":parent.width"))
+    }
+    
+    func testUpdateConstraintsMovesConstraintToAnotherView() {
+        let view = View()
+        let sibling = View()
+        self.container.addSubview(view)
+        self.container.addSubview(sibling)
+        var top: Constraint!
+        view.snp.makeConstraints { make in
+            top = make.top.equalToSuperview().offset(8).constraint
+            make.height.equalToSuperview().multipliedBy(0.5)
+        }
+        
+        view.snp.updateConstraints { make in
+            make.top.equalTo(sibling.snp.bottom).offset(4)
+            make.height.equalTo(50)
+        }
+        
+        let installed = (self.container.snp_constraints + view.snp_constraints) as! [NSLayoutConstraint]
+        XCTAssertEqual(installed.map(\.constant), [4, 50])
+        XCTAssertTrue(installed[0].secondItem === sibling)
+        
+        top.update(offset: 12)
+        XCTAssertEqual(installed[0].constant, 12)
+    }
+    
+    func testUpdateConstraintsKeepsLimitsAndFallbacks() {
+        let view = View()
+        self.container.addSubview(view)
+        view.snp.makeConstraints { make in
+            make.width.lessThanOrEqualTo(300)
+            make.width.equalToSuperview().priority(.high)
+        }
+        
+        view.snp.updateConstraints { make in
+            make.width.equalTo(200).priority(.low)
+            make.width.greaterThanOrEqualTo(100)
+        }
+        
+        let installed = (self.container.snp_constraints + view.snp_constraints) as! [NSLayoutConstraint]
+        XCTAssertEqual(installed.map(\.constant).sorted(), [0, 100, 200, 300])
+    }
+    
+    func testMultiplierFromFractionOfLiterals() {
+        let view = View()
+        self.container.addSubview(view)
+        let count = 2
+        view.snp.makeConstraints { make in
+            make.width.equalToSuperview().multipliedBy(1 / 4)
+            make.height.equalToSuperview().dividedBy(4 / 2.5)
+            make.leading.equalToSuperview().dividedBy(4 / 3)
+            make.trailing.equalToSuperview().multipliedBy(count)
+        }
+        
+        let installed = self.container.snp_constraints as! [NSLayoutConstraint]
+        XCTAssertEqual(installed.map { Double($0.multiplier) }, [0.25, 0.625, 0.75, 2])
     }
     
     func testRemakeConstraints() {

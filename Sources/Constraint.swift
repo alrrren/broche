@@ -342,7 +342,7 @@ public final class Constraint {
             let installed: LayoutConstraint
             if let existing = matches[index].existing {
                 installed = existing.updated(to: request)
-                installed.laterHandles.add(self)
+                installed.addHandle(self)
             } else {
                 installed = request
                 item.add(constraints: [self])
@@ -365,7 +365,10 @@ public final class Constraint {
         let layoutConstraints = self.layoutConstraints
         layoutConstraints.forEach { $0.isDeactivated = true }
         NSLayoutConstraint.deactivate(layoutConstraints)
-        // Another constraint can control the same layout constraints, so it can have nothing left to do either.
-        item.remove(constraints: item.constraints.filter { $0.layoutConstraints.allSatisfy(\.isDeactivated) })
+        item.remove(constraints: [self])
+        if layoutConstraints.contains(where: { $0.laterHandles != nil }) {
+            // Another constraint controls the same layout constraints, so it can have nothing left to do either.
+            item.remove(constraints: item.constraints.filter { $0.layoutConstraints.allSatisfy(\.isDeactivated) })
+        }
     }
 }

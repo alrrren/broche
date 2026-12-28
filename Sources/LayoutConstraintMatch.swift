@@ -37,22 +37,26 @@ internal struct LayoutConstraintMatch {
             matches.append(LayoutConstraintMatch(request: request, existing: nil))
         }
         
+        // A changed priority comes last. Otherwise the changed constraint can compete with one that already has that priority.
         let rules: [(LayoutConstraint, LayoutConstraint) -> Bool] = [
-            { $0.multiplier == $1.multiplier && $0.priority == $1.priority },
-            { $0.multiplier == $1.multiplier },
-            { $0.priority == $1.priority },
-            { _, _ in true },
+            { $0 == $1 },
+            { $0.hasSameRelationship(as: $1) && $0.priority == $1.priority },
+            { $0.competes(with: $1) },
+            { $0.hasSameRelationship(as: $1) && $0.multiplier == $1.multiplier },
+            { $0.hasSameRelationship(as: $1) },
         ]
-        // A view that left its superview and came back can have an inactive constraint next to its active replacement.
-        var unclaimed = existing.filter(\.isActive) + existing.filter { !$0.isActive }
-        for isMatch in rules {
-            for index in matches.indices where matches[index].existing == nil {
-                let request = matches[index].request
-                guard let match = unclaimed.first(where: { $0.hasSameRelationship(as: request) && isMatch($0, request) }) else {
-                    continue
+        // A view that left its superview and came back can have inactive constraints next to their active replacements.
+        for candidates in [existing.filter(\.isActive), existing.filter { !$0.isActive }] {
+            var unclaimed = candidates
+            for isMatch in rules {
+                for index in matches.indices where matches[index].existing == nil {
+                    let request = matches[index].request
+                    guard let match = unclaimed.first(where: { isMatch($0, request) }) else {
+                        continue
+                    }
+                    matches[index].existing = match
+                    unclaimed.removeAll { $0 === match }
                 }
-                matches[index].existing = match
-                unclaimed.removeAll { $0 === match }
             }
         }
         return matches

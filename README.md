@@ -10,6 +10,8 @@ The Swift module is still named `SnapKit`, so `import SnapKit` and existing layo
 
 - The library builds in Swift 6 mode and runs on the main actor. Layout code that can run off the main thread is a compile error.
 - `updateConstraints` can change a priority or a multiplier, and can add a constraint that does not exist yet. SnapKit stops the app with a fatal error in these cases. A request without a priority is `.required`, as in `makeConstraints`.
+- `updateConstraints` can point an attribute at another view, for example from `equalToSuperview()` to `equalTo(header.snp.bottom)`. The new constraint takes the place of the old one when both use `equalTo` and the same priority. Other new requests are added. SnapKit stops the app.
+- `multipliedBy(1 / 3)` and `dividedBy(4 / 3)` read the literals as a fraction. SnapKit divides them as integers, which gives 0 and 1.
 - `updateConstraints` installs the constraints it asks for again after a view leaves its superview and comes back. SnapKit leaves them inactive.
 - The `.constraint` that you save in `updateConstraints` controls the installed constraint. In SnapKit it has no effect.
 - `updateConstraints` and `description` are safe after a view that an old constraint refers to is gone. SnapKit can crash.

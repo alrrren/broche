@@ -46,7 +46,7 @@ public class LayoutConstraint : NSLayoutConstraint {
     internal weak var constraint: Constraint? = nil
     
     /// Constraints from `updateConstraints` that control this one together with `constraint`.
-    internal lazy var laterHandles = NSHashTable<Constraint>.weakObjects()
+    internal private(set) var laterHandles: NSHashTable<Constraint>?
     
     // NSLayoutConstraint does not keep its items alive, so reading `firstItem` or `secondItem` can crash after a view is gone.
     internal private(set) weak var fromItem: AnyObject? = nil
@@ -80,17 +80,26 @@ extension LayoutConstraint {
                self.fromItem === other.fromItem
     }
     
+    /// Whether the constraint sets the same attribute to one exact value at the same priority.
+    /// Two such constraints compete, so an update that points the attribute at another view means to move it.
+    internal func competes(with other: LayoutConstraint) -> Bool {
+        return self.fromItem === other.fromItem &&
+               self.firstAttribute == other.firstAttribute &&
+               self.relation == .equal && other.relation == .equal &&
+               self.priority == other.priority
+    }
+    
     /// Takes over the values of `request` and returns the layout constraint to install.
     internal func updated(to request: LayoutConstraint) -> LayoutConstraint {
         let installed: LayoutConstraint
-        if self.multiplier == request.multiplier {
+        if self.hasSameRelationship(as: request) && self.multiplier == request.multiplier {
             self.constant = request.constant
             self.priority = request.priority
             installed = self
         } else {
-            // Auto Layout cannot change the multiplier of an existing constraint, so the new one takes its place.
+            // Auto Layout cannot change the multiplier or the items of an existing constraint, so the new one takes its place.
             self.isActive = false
-            let handles = self.laterHandles.allObjects + [self.constraint].compactMap { $0 }
+            let handles = (self.laterHandles?.allObjects ?? []) + [self.constraint].compactMap { $0 }
             handles.forEach { $0.replace(self, with: request) }
             request.constraint = self.constraint
             request.label = request.label ?? self.label
@@ -98,6 +107,12 @@ extension LayoutConstraint {
             installed = request
         }
         return installed
+    }
+    
+    internal func addHandle(_ handle: Constraint) {
+        let handles = self.laterHandles ?? .weakObjects()
+        handles.add(handle)
+        self.laterHandles = handles
     }
     
     internal func track(from fromItem: AnyObject, to toItem: AnyObject?) {

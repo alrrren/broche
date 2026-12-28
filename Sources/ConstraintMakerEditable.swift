@@ -34,12 +34,27 @@ public class ConstraintMakerEditable: ConstraintMakerPrioritizable {
     // https://github.com/swiftlang/swift/issues/88036
     nonisolated deinit {}
 
+    /// Reads `1 / 3` as a fraction. Without this overload Swift divides the literals as integers, which gives 0.
+    @discardableResult
+    public func multipliedBy(_ amount: CGFloat) -> ConstraintMakerEditable {
+        self.description.multiplier = amount
+        return self
+    }
+    
+    /// Reads `4 / 3` as a fraction. Without this overload Swift divides the literals as integers, which gives 1.
+    @discardableResult
+    public func dividedBy(_ amount: CGFloat) -> ConstraintMakerEditable {
+        return self.multipliedBy(1.0 / amount)
+    }
+    
+    @_disfavoredOverload
     @discardableResult
     public func multipliedBy(_ amount: ConstraintMultiplierTarget) -> ConstraintMakerEditable {
         self.description.multiplier = amount
         return self
     }
     
+    @_disfavoredOverload
     @discardableResult
     public func dividedBy(_ amount: ConstraintMultiplierTarget) -> ConstraintMakerEditable {
         return self.multipliedBy(1.0 / amount.constraintMultiplierTargetValue)
