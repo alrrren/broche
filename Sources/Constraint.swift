@@ -178,7 +178,7 @@ public final class Constraint {
             #endif
 
             // get layout constant
-            let layoutConstant: CGFloat = self.constant.constraintConstantTargetValueFor(layoutAttribute: layoutToAttribute)
+            let layoutConstant: CGFloat = self.constant.constraintConstantTargetValueFor(layoutAttribute: layoutToAttribute, layoutDirection: self.layoutDirection)
 
             // get layout to
             var layoutTo: AnyObject? = self.to.target
@@ -289,10 +289,20 @@ public final class Constraint {
 
     // MARK: Internal
 
+    private var layoutDirection: ConstraintInterfaceLayoutDirection {
+        #if canImport(UIKit)
+        let item = self.from.layoutConstraintItem
+        if ConstraintConfig.interfaceLayoutDirection == .leftToRight, let view = item as? ConstraintView ?? item?.superview {
+            return view.effectiveUserInterfaceLayoutDirection
+        }
+        #endif
+        return ConstraintConfig.interfaceLayoutDirection
+    }
+
     internal func updateLayoutConstants() {
         for layoutConstraint in self.layoutConstraints {
             let attribute = (layoutConstraint.secondAttribute == .notAnAttribute) ? layoutConstraint.firstAttribute : layoutConstraint.secondAttribute
-            layoutConstraint.constant = self.constant.constraintConstantTargetValueFor(layoutAttribute: attribute)
+            layoutConstraint.constant = self.constant.constraintConstantTargetValueFor(layoutAttribute: attribute, layoutDirection: self.layoutDirection)
         }
     }
 
@@ -326,7 +336,7 @@ public final class Constraint {
                 }
 
                 let updateLayoutAttribute = (updateLayoutConstraint.secondAttribute == .notAnAttribute) ? updateLayoutConstraint.firstAttribute : updateLayoutConstraint.secondAttribute
-                updateLayoutConstraint.constant = self.constant.constraintConstantTargetValueFor(layoutAttribute: updateLayoutAttribute)
+                updateLayoutConstraint.constant = self.constant.constraintConstantTargetValueFor(layoutAttribute: updateLayoutAttribute, layoutDirection: self.layoutDirection)
                 updateLayoutConstraint.priority = layoutConstraint.priority
             }
 

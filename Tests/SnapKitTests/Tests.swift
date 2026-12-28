@@ -583,6 +583,25 @@ class SnapKitTests: XCTestCase {
         verify(constraints[2], .top, 25)
         verify(constraints[3], .bottom, -25)
     }
+
+    func testDirectionalInsetsOnEdgesFollowRightToLeftViews() {
+        self.container.frame = CGRect(x: 0, y: 0, width: 300, height: 100)
+        let view = View()
+        self.container.semanticContentAttribute = .forceRightToLeft
+        view.semanticContentAttribute = .forceRightToLeft
+        self.container.addSubview(view)
+        var edges: Constraint!
+        
+        view.snp.makeConstraints { make in
+            edges = make.edges.equalToSuperview().inset(ConstraintDirectionalInsets(top: 0, leading: 40, bottom: 0, trailing: 0)).constraint
+        }
+        self.container.layoutSubtree()
+        XCTAssertEqual(view.frame, CGRect(x: 0, y: 0, width: 260, height: 100))
+        
+        edges.update(inset: ConstraintDirectionalInsets(top: 0, leading: 0, bottom: 0, trailing: 30))
+        self.container.layoutSubtree()
+        XCTAssertEqual(view.frame, CGRect(x: 30, y: 0, width: 270, height: 100))
+    }
     #endif
 
     func testSizeConstraints() {

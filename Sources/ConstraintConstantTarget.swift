@@ -48,7 +48,7 @@ extension ConstraintDirectionalInsets: ConstraintConstantTarget {
 
 extension ConstraintConstantTarget {
     
-    internal func constraintConstantTargetValueFor(layoutAttribute: LayoutAttribute) -> CGFloat {
+    internal func constraintConstantTargetValueFor(layoutAttribute: LayoutAttribute, layoutDirection: @autoclosure () -> ConstraintInterfaceLayoutDirection) -> CGFloat {
         if let value = self as? CGFloat {
             return value
         }
@@ -175,11 +175,11 @@ extension ConstraintConstantTarget {
             if #available(iOS 11.0, tvOS 11.0, *), let value = self as? ConstraintDirectionalInsets {
                 switch layoutAttribute {
                 case .left, .leftMargin:
-                  return (ConstraintConfig.interfaceLayoutDirection == .leftToRight) ? value.leading : value.trailing
+                  return (layoutDirection() == .leftToRight) ? value.leading : value.trailing
                 case .top, .topMargin, .firstBaseline:
                     return value.top
                 case .right, .rightMargin:
-                  return (ConstraintConfig.interfaceLayoutDirection == .leftToRight) ? -value.trailing : -value.leading
+                  return (layoutDirection() == .leftToRight) ? -value.trailing : -value.leading
                 case .bottom, .bottomMargin, .lastBaseline:
                     return -value.bottom
                 case .leading, .leadingMargin:
