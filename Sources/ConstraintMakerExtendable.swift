@@ -29,6 +29,10 @@
 
 
 public class ConstraintMakerExtendable: ConstraintMakerRelatable {
+
+    // Swift runtimes before iOS 26.4 can crash in a deinitializer that is isolated to the main actor.
+    // https://github.com/swiftlang/swift/issues/88036
+    nonisolated deinit {}
     
     public var left: ConstraintMakerExtendable {
         self.description.attributes += .left

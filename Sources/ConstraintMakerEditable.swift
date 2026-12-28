@@ -30,6 +30,10 @@
 
 public class ConstraintMakerEditable: ConstraintMakerPrioritizable {
 
+    // Swift runtimes before iOS 26.4 can crash in a deinitializer that is isolated to the main actor.
+    // https://github.com/swiftlang/swift/issues/88036
+    nonisolated deinit {}
+
     @discardableResult
     public func multipliedBy(_ amount: ConstraintMultiplierTarget) -> ConstraintMakerEditable {
         self.description.multiplier = amount

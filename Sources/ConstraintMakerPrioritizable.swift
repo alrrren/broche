@@ -31,6 +31,10 @@
 public typealias ConstraintMakerPriortizable = ConstraintMakerPrioritizable
 
 public class ConstraintMakerPrioritizable: ConstraintMakerFinalizable {
+
+    // Swift runtimes before iOS 26.4 can crash in a deinitializer that is isolated to the main actor.
+    // https://github.com/swiftlang/swift/issues/88036
+    nonisolated deinit {}
     
     @discardableResult
     public func priority(_ amount: ConstraintPriority) -> ConstraintMakerFinalizable {

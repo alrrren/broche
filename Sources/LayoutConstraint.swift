@@ -29,6 +29,10 @@
 
 
 public class LayoutConstraint : NSLayoutConstraint {
+
+    // Swift runtimes before iOS 26.4 can crash in a deinitializer that is isolated to the main actor.
+    // https://github.com/swiftlang/swift/issues/88036
+    nonisolated deinit {}
     
     public var label: String? {
         get {
