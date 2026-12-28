@@ -187,7 +187,7 @@ extension ConstraintConstantTarget {
                 case .trailing, .trailingMargin:
                     return -value.trailing
                 case .centerX, .centerXWithinMargins:
-                    return (value.leading - value.trailing) / 2
+                    return (layoutDirection() == .leftToRight ? value.leading - value.trailing : value.trailing - value.leading) / 2
                 case .centerY, .centerYWithinMargins:
                     return (value.top - value.bottom) / 2
                 case .width:

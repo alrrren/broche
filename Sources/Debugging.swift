@@ -46,7 +46,7 @@ public extension LayoutConstraint {
         
         description += descriptionForObject(self)
         
-        if let firstItem = conditionalOptional(from: self.firstItem) {
+        if let firstItem = self.fromItem {
             description += " \(descriptionForObject(firstItem))"
         }
         
@@ -56,8 +56,10 @@ public extension LayoutConstraint {
         
         description += " \(descriptionForRelation(self.relation))"
         
-        if let secondItem = self.secondItem {
+        if let secondItem = self.toItem {
             description += " \(descriptionForObject(secondItem))"
+        } else if self.secondAttribute != .notAnAttribute {
+            description += " (released)"
         }
         
         if self.secondAttribute != .notAnAttribute {
@@ -150,14 +152,6 @@ private func descriptionForAttribute(_ attribute: LayoutAttribute) -> String {
     #endif
 }
 
-private func conditionalOptional<T>(from object: Optional<T>) -> Optional<T> {
-    return object
-}
-
-private func conditionalOptional<T>(from object: T) -> Optional<T> {
-    return Optional.some(object)
-}
-
 private func descriptionForObject(_ object: AnyObject) -> String {
     let pointerDescription = String(format: "%p", UInt(bitPattern: ObjectIdentifier(object)))
     var desc = ""
@@ -165,6 +159,8 @@ private func descriptionForObject(_ object: AnyObject) -> String {
     desc += type(of: object).description()
     
     if let object = object as? ConstraintView {
+        desc += ":\(object.snp.label() ?? pointerDescription)"
+    } else if let object = object as? ConstraintLayoutGuide {
         desc += ":\(object.snp.label() ?? pointerDescription)"
     } else if let object = object as? LayoutConstraint {
         desc += ":\(object.label ?? pointerDescription)"

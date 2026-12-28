@@ -282,16 +282,16 @@ public final class Constraint {
     public func updatePriority(amount: ConstraintPriorityTarget) -> Void { self.update(priority: amount) }
 
     @available(*, deprecated, message:"Use update(priority: ConstraintPriorityTarget) instead.")
-    public func updatePriorityRequired() -> Void {}
+    public func updatePriorityRequired() -> Void { self.update(priority: ConstraintPriority.required) }
 
     @available(*, deprecated, message:"Use update(priority: ConstraintPriorityTarget) instead.")
-    public func updatePriorityHigh() -> Void { fatalError("Must be implemented by Concrete subclass.") }
+    public func updatePriorityHigh() -> Void { self.update(priority: ConstraintPriority.high) }
 
     @available(*, deprecated, message:"Use update(priority: ConstraintPriorityTarget) instead.")
-    public func updatePriorityMedium() -> Void { fatalError("Must be implemented by Concrete subclass.") }
+    public func updatePriorityMedium() -> Void { self.update(priority: ConstraintPriority.medium) }
 
     @available(*, deprecated, message:"Use update(priority: ConstraintPriorityTarget) instead.")
-    public func updatePriorityLow() -> Void { fatalError("Must be implemented by Concrete subclass.") }
+    public func updatePriorityLow() -> Void { self.update(priority: ConstraintPriority.low) }
 
     // MARK: Internal
 
@@ -318,62 +318,58 @@ public final class Constraint {
         }
     }
 
-    internal func activateIfNeeded(updatingExisting: Bool = false) {
+    internal func activateIfNeeded() {
         guard let item = self.from.layoutConstraintItem else {
             print("WARNING: SnapKit failed to get from item from constraint. Activate will be a no-op.")
             return
         }
-        let layoutConstraints = self.layoutConstraints
+        NSLayoutConstraint.activate(self.layoutConstraints)
+        item.add(constraints: [self])
+    }
 
-        if updatingExisting {
-            var existingLayoutConstraints: [LayoutConstraint] = []
-            for constraint in item.constraints {
-                existingLayoutConstraints += constraint.layoutConstraints
+    /// Changes the existing constraints to what this constraint asks for, and installs the ones that do not exist yet.
+    /// Afterwards this constraint controls the installed layout constraints, also the ones that another constraint made.
+    ///
+    /// - Parameters:
+    ///   - unclaimed: Existing layout constraints that no request of the current update uses yet.
+    ///   - claimed: Layout constraints that earlier requests of the current update use.
+    internal func updateExisting(unclaimed: inout [LayoutConstraint], claimed: inout [LayoutConstraint]) {
+        guard let item = self.from.layoutConstraintItem else {
+            print("WARNING: SnapKit failed to get from item from constraint. Update will be a no-op.")
+            return
+        }
+
+        var missing: [LayoutConstraint] = []
+        self.layoutConstraints = self.layoutConstraints.map { requested in
+            // Several constraints can connect the same items, so prefer the closest match.
+            // When one update repeats a request, the last one wins.
+            let candidates = unclaimed.filter { $0.hasSameRelationship(as: requested) }
+            let closestMatch = candidates.first { $0 == requested }
+                ?? claimed.first { $0 == requested }
+                ?? candidates.first { $0.multiplier == requested.multiplier }
+                ?? candidates.first { $0.priority == requested.priority }
+                ?? candidates.first
+            guard let existing = closestMatch else {
+                missing.append(requested)
+                claimed.append(requested)
+                return requested
             }
 
-            var missingLayoutConstraints: [LayoutConstraint] = []
-            for layoutConstraint in layoutConstraints {
-                // Several constraints can connect the same items, so prefer the closest match.
-                let candidates = existingLayoutConstraints.filter { $0.hasSameRelationship(as: layoutConstraint) }
-                let closestMatch = candidates.first { $0 == layoutConstraint }
-                    ?? candidates.first { $0.multiplier == layoutConstraint.multiplier }
-                    ?? candidates.first
-                guard let updateLayoutConstraint = closestMatch else {
-                    missingLayoutConstraints.append(layoutConstraint)
-                    continue
-                }
-                if updateLayoutConstraint.multiplier != layoutConstraint.multiplier {
-                    updateLayoutConstraint.constraint?.replace(updateLayoutConstraint, with: layoutConstraint)
-                    continue
-                }
+            unclaimed.removeAll { $0 === existing }
+            let updated = existing.updated(to: requested)
+            updated.laterHandles.add(self)
+            claimed.append(updated)
+            return updated
+        }
 
-                let updateLayoutAttribute = (updateLayoutConstraint.secondAttribute == .notAnAttribute) ? updateLayoutConstraint.firstAttribute : updateLayoutConstraint.secondAttribute
-                updateLayoutConstraint.constant = self.constant.constraintConstantTargetValueFor(layoutAttribute: updateLayoutAttribute, layoutDirection: self.layoutDirection)
-                updateLayoutConstraint.priority = layoutConstraint.priority
-            }
-
-            if !missingLayoutConstraints.isEmpty {
-                // Keep only what this constraint installs. The rest already belongs to an existing constraint.
-                self.layoutConstraints = missingLayoutConstraints
-                NSLayoutConstraint.activate(missingLayoutConstraints)
-                item.add(constraints: [self])
-            }
-        } else {
-            NSLayoutConstraint.activate(layoutConstraints)
+        if !missing.isEmpty {
+            NSLayoutConstraint.activate(missing)
             item.add(constraints: [self])
         }
     }
 
-    /// Auto Layout cannot change the multiplier of an existing constraint, so a new one takes its place.
-    private func replace(_ old: LayoutConstraint, with new: LayoutConstraint) {
-        guard let index = self.layoutConstraints.firstIndex(where: { $0 === old }) else {
-            return
-        }
-        let wasActive = old.isActive
-        old.isActive = false
-        self.layoutConstraints[index] = new
-        new.constraint = self
-        new.isActive = wasActive
+    internal func replace(_ old: LayoutConstraint, with new: LayoutConstraint) {
+        self.layoutConstraints = self.layoutConstraints.map { $0 === old ? new : $0 }
     }
 
     internal func deactivateIfNeeded() {

@@ -45,6 +45,9 @@ public class LayoutConstraint : NSLayoutConstraint {
     
     internal weak var constraint: Constraint? = nil
     
+    /// Constraints from `updateConstraints` that control this one together with `constraint`.
+    internal lazy var laterHandles = NSHashTable<Constraint>.weakObjects()
+    
     // NSLayoutConstraint does not keep its items alive, so reading `firstItem` or `secondItem` can crash after a view is gone.
     internal weak var fromItem: AnyObject? = nil
     internal weak var toItem: AnyObject? = nil
@@ -73,4 +76,45 @@ extension LayoutConstraint {
                self.fromItem === other.fromItem
     }
     
+    /// Takes over the values of `request` and returns the layout constraint that is installed afterwards.
+    internal func updated(to request: LayoutConstraint) -> LayoutConstraint {
+        let installed: LayoutConstraint
+        if self.multiplier == request.multiplier {
+            self.constant = request.constant
+            self.priority = request.priority
+            installed = self
+        } else {
+            // Auto Layout cannot change the multiplier of an existing constraint, so the new one takes its place.
+            self.isActive = false
+            let handles = self.laterHandles.allObjects + [self.constraint].compactMap { $0 }
+            handles.forEach { $0.replace(self, with: request) }
+            request.constraint = self.constraint
+            request.label = request.label ?? self.label
+            request.laterHandles = self.laterHandles
+            installed = request
+        }
+        
+        // The system removes constraints when a view leaves its superview.
+        // It stops the app when a constraint becomes active between two separate view trees.
+        if !installed.isActive && installed.connectsOneViewTree {
+            installed.isActive = true
+        }
+        return installed
+    }
+    
+    private var connectsOneViewTree: Bool {
+        guard let toItem = self.toItem else {
+            return true
+        }
+        return rootView(of: self.fromItem) === rootView(of: toItem)
+    }
+    
+}
+
+private func rootView(of item: AnyObject?) -> ConstraintView? {
+    var view = item as? ConstraintView ?? (item as? ConstraintLayoutGuide)?.owningView
+    while let superview = view?.superview {
+        view = superview
+    }
+    return view
 }

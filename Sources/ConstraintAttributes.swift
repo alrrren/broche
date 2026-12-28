@@ -152,10 +152,11 @@ internal struct ConstraintAttributes : OptionSet, ExpressibleByIntegerLiteral {
             attrs.append(.lastBaseline)
         }
         
+        if (self.contains(ConstraintAttributes.firstBaseline)) {
+            attrs.append(.firstBaseline)
+        }
+        
         #if canImport(UIKit)
-            if (self.contains(ConstraintAttributes.firstBaseline)) {
-                attrs.append(.firstBaseline)
-            }
             if (self.contains(ConstraintAttributes.leftMargin)) {
                 attrs.append(.leftMargin)
             }

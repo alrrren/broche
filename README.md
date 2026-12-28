@@ -9,10 +9,15 @@ The Swift module is still named `SnapKit`, so `import SnapKit` and existing layo
 ## Differences from SnapKit 6.0.0
 
 - The library builds in Swift 6 mode and runs on the main actor. Layout code that can run off the main thread is a compile error.
-- `updateConstraints` can change a priority or a multiplier, and can add a constraint that does not exist yet. SnapKit stops the app with a fatal error in these cases.
-- `updateConstraints` is safe after a view that an old constraint refers to is gone. SnapKit can crash.
+- `updateConstraints` can change a priority or a multiplier, and can add a constraint that does not exist yet. SnapKit stops the app with a fatal error in these cases. A request without a priority is `.required`, as in `makeConstraints`.
+- `updateConstraints` installs the constraints it asks for again after a view leaves its superview and comes back. SnapKit leaves them inactive.
+- The `.constraint` that you save in `updateConstraints` controls the installed constraint. In SnapKit it has no effect.
+- `updateConstraints` and `description` are safe after a view that an old constraint refers to is gone. SnapKit can crash.
 - `update(priority:)` works from and to `.required`. SnapKit ignores the change.
-- `edges` with `NSDirectionalEdgeInsets` follows the direction of the view when the constraint is made or updated. SnapKit always assumes left to right unless you set `ConstraintConfig.interfaceLayoutDirection`.
+- `edges` with `NSDirectionalEdgeInsets` follows the direction of the view when the constraint is made or updated. SnapKit always assumes left to right unless you set `ConstraintConfig.interfaceLayoutDirection`. The same applies to `center` and `centerX`.
+- `firstBaseline` works on macOS. SnapKit makes no constraint for it.
+- The label of a layout guide appears in constraint descriptions.
+- The deprecated `updatePriorityHigh()`, `updatePriorityMedium()` and `updatePriorityLow()` change the priority. SnapKit stops the app.
 
 ## Requirements
 

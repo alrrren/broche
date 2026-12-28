@@ -59,7 +59,7 @@ extension LayoutConstraintItem {
         return nil
     }
     internal var constraints: [Constraint] {
-        return self.constraintsSet.allObjects as! [Constraint]
+        return self.constraintsSet.array as! [Constraint]
     }
     
     internal func add(constraints: [Constraint]) {
@@ -76,13 +76,13 @@ extension LayoutConstraintItem {
         }
     }
     
-    private var constraintsSet: NSMutableSet {
-        let constraintsSet: NSMutableSet
+    private var constraintsSet: NSMutableOrderedSet {
+        let constraintsSet: NSMutableOrderedSet
         
-        if let existing = objc_getAssociatedObject(self, &constraintsKey) as? NSMutableSet {
+        if let existing = objc_getAssociatedObject(self, &constraintsKey) as? NSMutableOrderedSet {
             constraintsSet = existing
         } else {
-            constraintsSet = NSMutableSet()
+            constraintsSet = NSMutableOrderedSet()
             objc_setAssociatedObject(self, &constraintsKey, constraintsSet, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         }
         return constraintsSet

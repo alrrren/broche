@@ -197,7 +197,7 @@ public class ConstraintMaker {
     internal static func makeConstraints(item: LayoutConstraintItem, closure: (ConstraintMaker) -> Void) {
         let constraints = prepareConstraints(item: item, closure: closure)
         for constraint in constraints {
-            constraint.activateIfNeeded(updatingExisting: false)
+            constraint.activateIfNeeded()
         }
     }
     
@@ -213,8 +213,10 @@ public class ConstraintMaker {
         }
         
         let constraints = prepareConstraints(item: item, closure: closure)
+        var unclaimed = item.constraints.flatMap(\.layoutConstraints)
+        var claimed: [LayoutConstraint] = []
         for constraint in constraints {
-            constraint.activateIfNeeded(updatingExisting: true)
+            constraint.updateExisting(unclaimed: &unclaimed, claimed: &claimed)
         }
     }
     
