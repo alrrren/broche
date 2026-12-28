@@ -678,6 +678,48 @@ class SnapKitTests: XCTestCase {
         XCTAssertEqual(installed.map { Double($0.multiplier) }, [0.25, 0.625, 0.75, 2])
     }
     
+    func testSuperviewLayoutRegions() {
+        let view = View()
+        self.container.addSubview(view)
+        
+        func guide(for region: ConstraintLayoutRegion) -> AnyObject? {
+            view.snp.remakeConstraints { make in
+                make.top.equalToSuperview(region)
+            }
+            return (self.container.snp_constraints as! [NSLayoutConstraint])[0].secondItem
+        }
+        
+        guard #available(iOS 26.0, tvOS 26.0, macOS 26.0, *) else {
+            XCTAssertTrue(guide(for: .safeArea(avoidingCorners: .horizontal)) === self.container.safeAreaLayoutGuide)
+            XCTAssertTrue(guide(for: .margins(avoidingCorners: .horizontal)) === self.container.layoutMarginsGuide)
+            return
+        }
+        XCTAssertTrue(guide(for: .safeArea()) === self.container.layoutGuide(for: .safeArea()))
+        XCTAssertTrue(guide(for: .safeArea(avoidingCorners: .horizontal)) === self.container.layoutGuide(for: .safeArea(cornerAdaptation: .horizontal)))
+        XCTAssertTrue(guide(for: .safeArea(avoidingCorners: .vertical)) === self.container.layoutGuide(for: .safeArea(cornerAdaptation: .vertical)))
+        XCTAssertTrue(guide(for: .margins(avoidingCorners: .horizontal)) === self.container.layoutGuide(for: .margins(cornerAdaptation: .horizontal)))
+        #if canImport(UIKit)
+        XCTAssertTrue(guide(for: .readableContent(avoidingCorners: .vertical)) === self.container.layoutGuide(for: .readableContent(cornerAdaptation: .vertical)))
+        #endif
+    }
+    
+    func testUpdateConstraintsMovesBetweenLayoutRegions() {
+        let view = View()
+        self.container.addSubview(view)
+        view.snp.makeConstraints { make in
+            make.top.equalToSuperview(.safeArea())
+            make.bottom.lessThanOrEqualToSuperview(.safeArea())
+        }
+        
+        view.snp.updateConstraints { make in
+            make.top.equalToSuperview(.margins()).offset(8)
+        }
+        
+        let installed = self.container.snp_constraints as! [NSLayoutConstraint]
+        XCTAssertEqual(installed.filter { $0.relation == .equal }.map(\.constant), [8])
+        XCTAssertEqual(installed.filter { $0.relation == .lessThanOrEqual }.map(\.constant), [0])
+    }
+    
     func testRemakeConstraints() {
         let v1 = View()
         let v2 = View()

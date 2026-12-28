@@ -54,4 +54,22 @@ extension ConstraintMakerRelatable {
         return self.relatedTo(closure(other), relation: .greaterThanOrEqual, file: file, line: line)
     }
   
+    /// Relates to an area of the superview, for example `make.edges.equalToSuperview(.safeArea())`.
+    @discardableResult
+    public func equalToSuperview(_ region: ConstraintLayoutRegion, _ file: String = #fileID, line: UInt = #line) -> ConstraintMakerEditable {
+        return self.equalToSuperview(region.layoutGuide, file, line: line)
+    }
+  
+    /// Relates to an area of the superview, for example `make.bottom.lessThanOrEqualToSuperview(.safeArea())`.
+    @discardableResult
+    public func lessThanOrEqualToSuperview(_ region: ConstraintLayoutRegion, _ file: String = #fileID, line: UInt = #line) -> ConstraintMakerEditable {
+        return self.lessThanOrEqualToSuperview(region.layoutGuide, file, line: line)
+    }
+  
+    /// Relates to an area of the superview, for example `make.top.greaterThanOrEqualToSuperview(.safeArea())`.
+    @discardableResult
+    public func greaterThanOrEqualToSuperview(_ region: ConstraintLayoutRegion, _ file: String = #fileID, line: UInt = #line) -> ConstraintMakerEditable {
+        return self.greaterThanOrEqualToSuperview(region.layoutGuide, file, line: line)
+    }
+  
 }

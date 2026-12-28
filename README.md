@@ -69,6 +69,42 @@ class MyViewController: UIViewController {
 
 The [SnapKit documentation](https://snapkit.github.io/SnapKit/docs/) describes the rest of the syntax.
 
+### Safe Area, Margins and Corners
+
+`equalToSuperview` takes an area of the superview. On iOS 26 and later, the area can also avoid rounded corners and the window controls of iPad:
+
+```swift
+header.snp.makeConstraints { make in
+    make.top.horizontalEdges.equalToSuperview(.margins(avoidingCorners: .horizontal))
+}
+list.snp.makeConstraints { make in
+    make.edges.equalToSuperview(.safeArea())
+}
+```
+
+The areas are `.safeArea`, `.margins` and `.readableContent` (not on macOS). Before iOS 26, `avoidingCorners` has no effect.
+
+Use a closure for the areas that only exist on newer systems, for example the side bar of iPhone Duo on iOS 27.1:
+
+```swift
+make.edges.equalToSuperview { $0.layoutGuide(for: .bar(onEdge: .trailing, extent: 44)) }
+```
+
+### Automatic Updates on iOS 26
+
+UIKit runs `updateConstraints()` of a view again when an `@Observable` value that it reads changes. This also works for values that you read inside `snp.updateConstraints`:
+
+```swift
+override func updateConstraints() {
+    card.snp.updateConstraints { make in
+        make.height.equalTo(model.cardHeight)
+    }
+    super.updateConstraints()
+}
+```
+
+With `UIView.animate(options: .flushUpdates)`, constraint changes inside the block animate without `layoutIfNeeded()`. Changes before the block do not animate.
+
 ## Credits
 
 SnapKit was created by Robert Payne ([@robertjpayne](https://github.com/robertjpayne)) and [many contributors](https://github.com/SnapKit/SnapKit/graphs/contributors). Broche starts from their code and keeps their Git history.
