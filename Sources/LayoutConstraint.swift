@@ -82,8 +82,10 @@ extension LayoutConstraint {
     
     /// Whether the constraint sets the same attribute to one exact value at the same priority.
     /// Two such constraints compete, so an update that points the attribute at another view means to move it.
+    /// A ratio between two sides of the same view does not compete, because it works together with a fixed width or height.
     internal func competes(with other: LayoutConstraint) -> Bool {
-        return self.fromItem === other.fromItem &&
+        return self.toItem !== self.fromItem && other.toItem !== other.fromItem &&
+               self.fromItem === other.fromItem &&
                self.firstAttribute == other.firstAttribute &&
                self.relation == .equal && other.relation == .equal &&
                self.priority == other.priority
