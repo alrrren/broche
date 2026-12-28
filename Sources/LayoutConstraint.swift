@@ -128,7 +128,7 @@ extension LayoutConstraint {
         }
     }
     
-    private var connectsOneViewTree: Bool {
+    internal var connectsOneViewTree: Bool {
         guard let root = rootView(of: self.fromItem) else {
             return false
         }
